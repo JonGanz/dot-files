@@ -1,8 +1,8 @@
 #!/bin/bash
 
-ORCA_VERSION="2.4.0"
+ORCA_VERSION="2.4.1"
 ORCA_URL="https://github.com/Snapmaker/OrcaSlicer/releases/download/v${ORCA_VERSION}/Snapmaker_Orca-Linux-flatpak_V${ORCA_VERSION}_x86_64.flatpak"
-ORCA_SHA256="17ed65ca8da5bc081f16d19e30fee892f4ef58eb48589297f41941c2815fb011"
+ORCA_SHA256="e2b5d203c1020ef172715da64d07e61dd13a06cf6246eb377c00e394301b04e2"
 ORCA_MARKER="$HOME/.local/state/snapmaker-orca/installed.sha256"
 
 install() {
@@ -50,7 +50,29 @@ install() {
 }
 
 configure() {
-    :
+    is_wsl && return 0
+
+    # Host NVIDIA driver needs the matching Flatpak GL runtime, else Orca falls
+    # back to software GL and segfaults.
+    local nv
+    nv=$(sed -n 's/.*Module  *\([0-9][0-9.]*\) .*/\1/p' /proc/driver/nvidia/version 2>/dev/null | head -1)
+    if [ -n "$nv" ]; then
+        flatpak install --system -y flathub "org.freedesktop.Platform.GL.nvidia-${nv//./-}//1.4" \
+            || log_warn "Could not install Flatpak NVIDIA GL runtime for driver $nv"
+    fi
+
+    # Orca's 3D view doesn't render on NVIDIA's proprietary GL; Mesa zink
+    # (GL over the NVIDIA Vulkan driver) renders correctly at GPU speed.
+    # Hide legacy Type1/X11 host fonts that crash libpangoft2.
+    local conf="$HOME/.config/snapmaker-orca/fonts.conf"
+    symlink_file "$DIR/config/snapmaker-orca/fonts.conf" "$conf" || return 1
+    flatpak override --user \
+        --filesystem="$HOME/.config/snapmaker-orca:ro" \
+        --env=FONTCONFIG_FILE="$conf" \
+        --env=__GLX_VENDOR_LIBRARY_NAME=mesa \
+        --env=MESA_LOADER_DRIVER_OVERRIDE=zink \
+        --env=__EGL_VENDOR_LIBRARY_FILENAMES=/usr/lib/x86_64-linux-gnu/GL/default/share/glvnd/egl_vendor.d/50_mesa.json \
+        io.github.Snapmaker.Snapmaker_Orca
 }
 
 update() {
