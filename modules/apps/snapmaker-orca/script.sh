@@ -66,9 +66,16 @@ configure() {
     # Hide legacy Type1/X11 host fonts that crash libpangoft2.
     local conf="$HOME/.config/snapmaker-orca/fonts.conf"
     symlink_file "$DIR/config/snapmaker-orca/fonts.conf" "$conf" || return 1
+    # KNOWN ISSUE: Orca still segfaults in libpangoft2 when a file dialog lists
+    # a directory containing CJK filenames. It does not crash under
+    # `flatpak run --devel` (which relaxes the seccomp filter), so adding
+    # `--allow=devel` below is a working but sandbox-weakening workaround. It is
+    # deliberately not applied; the real cause (likely a seccomp-blocked
+    # syscall) is unidentified. Avoid CJK filenames, or compare `strace -f`.
     flatpak override --user \
         --filesystem="$HOME/.config/snapmaker-orca:ro" \
         --env=FONTCONFIG_FILE="$conf" \
+        --env=GTK_USE_PORTAL=1 \
         --env=__GLX_VENDOR_LIBRARY_NAME=mesa \
         --env=MESA_LOADER_DRIVER_OVERRIDE=zink \
         --env=__EGL_VENDOR_LIBRARY_FILENAMES=/usr/lib/x86_64-linux-gnu/GL/default/share/glvnd/egl_vendor.d/50_mesa.json \
