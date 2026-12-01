@@ -1,7 +1,7 @@
 #!/bin/bash
 
 REPO_URL="git@github.com:JonGanz/fleet.git"
-REPO_DIR="$own_projects_dir/fleet"
+REPO_DIR="${own_projects_dir/#\~/$HOME}/fleet"
 
 install() {
     if ! has_cmd go; then
