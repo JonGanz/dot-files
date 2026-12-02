@@ -143,14 +143,16 @@ add_task_rows() {
 	rows="$(printf '%s' "$list_json" | jq -r '
 	  .[]
 	  | select(.repos | length > 0)
-	  | [.ticket, .description, (.repos[0].worktree_path // "")] | @tsv
+	  | [.ticket, (.description // "" | gsub("[\t\n\r]"; " ")), (.repos[0].worktree_path // "")] | join("\u001f")
 	' 2>/dev/null || true)"
 	[ -n "$rows" ] || return 0
 
 	# fleet-task lays out every repo's worktree as <worktree_root>/<ticket>/<repo>
 	# (fleet/fleet-task/cmd_new.go), so the parent of any one repo's worktree_path
 	# is the ticket's own root directory -- not any single repo inside it.
-	while IFS=$'\t' read -r ticket desc first_repo_worktree; do
+	# Split on \x1f, not tab: tab is IFS whitespace, so `read` would collapse an
+	# empty description and shift the worktree path into $desc.
+	while IFS=$'\x1f' read -r ticket desc first_repo_worktree; do
 		[ -n "$ticket" ] || continue
 		local name existing task_root session_status
 		task_root="$(dirname -- "$first_repo_worktree")"
