@@ -1,7 +1,7 @@
 #!/bin/bash
 
 REPO_URL="git@github.com:JonGanz/agent-status-collector.git"
-REPO_DIR="$own_projects_dir/agent-status-collector"
+REPO_DIR="${own_projects_dir/#\~/$HOME}/agent-status-collector"
 
 install() {
     if ! has_cmd go; then
