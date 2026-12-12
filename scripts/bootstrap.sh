@@ -315,6 +315,28 @@ ensure_login_profile() {
     '[ -r "$HOME/.bashrc" ] && . "$HOME/.bashrc"' >"$HOME/.bash_profile"
 }
 
+# install_overlay_extras: run the overlay's own extras, if it has any: install
+# its Nix package set (overlay flake.nix, package set named after the profile)
+# and run its scripts/*.sh (each accepts --dry-run). Skipped without an overlay.
+install_overlay_extras() {
+  [[ -n $OVERLAY_ROOT && $OVERLAY_ROOT != "$REPO_ROOT" ]] || return 0
+  echo "[overlay] extras from $OVERLAY_ROOT"
+  # NixOS gets packages from nixos-rebuild, so only other distros use a profile.
+  if [[ $DISTRO != nixos && -f $OVERLAY_ROOT/flake.nix ]]; then
+    if ! ((DRY_RUN)) && nix_cmd profile list 2>/dev/null | grep -q "setup-overlay-$PROFILE"; then
+      nix_cmd profile upgrade --all
+    else
+      run nix --extra-experimental-features 'nix-command flakes' \
+        profile install "$OVERLAY_ROOT#$PROFILE"
+    fi
+  fi
+  local s
+  for s in "$OVERLAY_ROOT"/scripts/*.sh; do
+    [[ -x $s ]] || continue
+    if ((DRY_RUN)); then run "$s" --dry-run; else run "$s"; fi
+  done
+}
+
 # setup_agent_status: register agent-status with Claude Code and opencode
 # (idempotent). Needs agent-status on PATH, i.e. after the Nix profile install.
 setup_agent_status() {
@@ -384,6 +406,7 @@ main() {
   install_hooks
   link_dotfiles
   setup_agent_status
+  install_overlay_extras
   # Wallpapers are for desktops only (CLI_ONLY is also set on WSL).
   ((CLI_ONLY)) || sync_wallpapers clone
   echo "done."
