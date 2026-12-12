@@ -39,6 +39,7 @@ rec {
     glow
     yazi
     claude-code
+    agent-status # from the agent-status flake input, via overlay in flake.nix
     opencode
     # sdks (node is pinned to the 24 line)
     nodejs_24
@@ -74,9 +75,10 @@ rec {
     gimp
     drawio
     # Hex (voice dictation) is added in nixos/default.nix from its flake input.
-    # Snapmaker Orca is not packaged; see native/.
   ];
-  desktopPersonal = [ ]; # steam is enabled in nixos/default.nix instead
+  # steam is enabled in nixos/default.nix instead. Snapmaker Orca is built from
+  # source by pkgs/snapmaker-orca.nix (hash placeholder: see that file).
+  desktopPersonal = [ (pkgs.callPackage ./pkgs/snapmaker-orca.nix { }) ];
   desktopWork = with pkgs; [ mysql-workbench ];
 
   # forProfile / desktopForProfile: pick the lists for "personal" or "work".

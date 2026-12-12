@@ -4,16 +4,27 @@
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
   # Hex (voice dictation) is not in nixpkgs; it keeps its own nixpkgs pin.
   inputs.hex.url = "github:anomalyco/hex";
+  # agent-status. For local development use
+  # "git+file:///home/jon/projects/agent-status-collector" instead.
+  inputs.agent-status.url = "github:JonGanz/agent-status-collector";
+  inputs.agent-status.inputs.nixpkgs.follows = "nixpkgs";
 
   outputs = { self, nixpkgs, ... }@inputs:
     let
       systems = [ "x86_64-linux" "aarch64-linux" ];
 
+      # Overlay adding pkgs.agent-status, so packages.nix can list it like any
+      # other package (for both the Nix bundles and NixOS hosts).
+      agentStatusOverlay = final: _prev: {
+        agent-status = inputs.agent-status.packages.${final.stdenv.hostPlatform.system}.default;
+      };
+      overlays = [ agentStatusOverlay ];
+
       # forAllSystems f: build f(pkgs) for each system in `systems`.
       # Unfree packages (e.g. claude-code) are allowed on purpose.
       forAllSystems = f:
         nixpkgs.lib.genAttrs systems (system:
-          f (import nixpkgs { inherit system; config.allowUnfree = true; }));
+          f (import nixpkgs { inherit system; config.allowUnfree = true; inherit overlays; }));
 
       # mkEnv: one installable environment named setup-<name>. bootstrap greps
       # for that name to tell whether the profile is already installed.
@@ -44,7 +55,7 @@
       nixosConfigurations = nixpkgs.lib.genAttrs hostNames (name:
         nixpkgs.lib.nixosSystem {
           specialArgs = { inherit inputs; };
-          modules = [ ./nixos ./machines/${name} ];
+          modules = [ ./nixos ./machines/${name} { nixpkgs.overlays = overlays; } ];
         });
     };
 }
