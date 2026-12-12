@@ -16,5 +16,5 @@ slirp4netns
 uidmap
 dbus-user-session
 
-# TODO: wezterm needs the apt.fury.io/wez repo added first; add 'wezterm' once automated.
-# TODO: JetBrainsMono Nerd Font has no apt package (needs a download from nerd-fonts).
+# Needs the apt.fury.io/wez repo, which bootstrap adds.
+wezterm

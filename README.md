@@ -54,7 +54,7 @@ git clone -b nix/master https://github.com/JonGanz/dot-files.git ~/setup && cd ~
 ./setup bootstrap --profile personal
 ```
 
-Bootstrap is idempotent. It installs Nix, apt packages and flatpaks from `native/`, the Nix package set for the profile, generates an SSH key if missing (asks for a passphrase), installs the gitleaks pre-commit hook, then links dotfiles.
+Bootstrap is idempotent. It installs Nix, apt packages and flatpaks from `native/`, the Nix package set for the profile, generates an SSH key if missing (asks for a passphrase), installs the pre-commit hook (gitleaks, plus lint when shellcheck is present), then links dotfiles. On desktop installs it also adds Docker's and WezTerm's apt repos and installs the pinned JetBrainsMono Nerd Font.
 
 ## Arch
 
@@ -120,6 +120,7 @@ git clone <private-overlay-url> ~/.config/setup-private   # work only; needs you
 ./setup status                      # unmanaged files where links should be, plus repo drift
 ./setup adopt <path> --to base|overlay [--as <repo-path>]   # move an on-disk file/dir into a repo and link it back
 ./setup update                      # flake update + upgrade Nix and native packages, then link
+./setup lint [FILE...]              # bash -n + shellcheck (if installed) over all scripts
 ./setup cruft [enable|report]       # kernel exec auditing and unused-package report (native Linux only)
 ```
 

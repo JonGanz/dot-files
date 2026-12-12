@@ -49,6 +49,9 @@ main() {
     run flatpak update -y --noninteractive
   fi
 
+  # Wallpapers: pull only if bootstrap cloned them (i.e. a desktop machine).
+  is_wsl || sync_wallpapers pull
+
   if ((DRY_RUN)); then
     "$REPO_ROOT/scripts/link.sh" --dry-run
   else

@@ -8,7 +8,7 @@
 #   --dry-run   print what would run, change nothing
 #
 # Steps (each is idempotent): local.env, Nix, native packages, Nix profile,
-# git identity, SSH key, gitleaks pre-commit hook, symlinks. On NixOS the packages come from
+# git identity, SSH key, pre-commit hook (gitleaks + lint), symlinks. On NixOS the packages come from
 # `nixos-rebuild switch --flake .#<host>` (run that first), so the Nix, native
 # package and Nix profile steps are skipped there.
 set -euo pipefail
@@ -71,6 +71,70 @@ collect_lists() {
   done < <(repo_roots)
 }
 
+# apt_add_repo NAME KEYURL KEYFILE LINE: add an apt repo idempotently. Downloads
+# the signing key to KEYFILE (dearmored) and writes LINE (which must reference
+# KEYFILE via signed-by) to /etc/apt/sources.list.d/NAME.list. Does nothing if
+# the list file already exists.
+apt_add_repo() {
+  local name="$1" keyurl="$2" keyfile="$3" line="$4"
+  local list="/etc/apt/sources.list.d/$name.list"
+  if [[ -f $list ]]; then
+    info "$name apt repo already present"
+    return 0
+  fi
+  info "adding $name apt repo"
+  run sudo install -d -m 0755 "$(dirname "$keyfile")"
+  run sh -c "curl -fsSL '$keyurl' | sudo gpg --dearmor --yes -o '$keyfile'"
+  run sh -c "echo '$line' | sudo tee '$list' >/dev/null"
+}
+
+# add_apt_repos: Docker's and WezTerm's official apt repos (Ubuntu only), so
+# docker-ce and wezterm in native/apt-desktop.txt can be installed.
+add_apt_repos() {
+  # UBUNTU_CODENAME is the Ubuntu base even on derivatives such as Mint.
+  local codename arch
+  codename="$(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}")"
+  arch="$(dpkg --print-architecture)"
+  run sudo apt-get install -y ca-certificates curl gnupg
+  apt_add_repo docker https://download.docker.com/linux/ubuntu/gpg \
+    /etc/apt/keyrings/docker.gpg \
+    "deb [arch=$arch signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu $codename stable"
+  apt_add_repo wezterm https://apt.fury.io/wez/gpg.key \
+    /usr/share/keyrings/wezterm-fury.gpg \
+    "deb [signed-by=/usr/share/keyrings/wezterm-fury.gpg] https://apt.fury.io/wez/ * *"
+}
+
+# JetBrains Mono Nerd Font release to install on Ubuntu (no apt package).
+FONT_VERSION="3.4.0"
+
+# install_font_ubuntu: download the pinned JetBrainsMono Nerd Font into
+# /usr/local/share/fonts. A .version marker file makes re-runs a no-op until
+# FONT_VERSION changes.
+install_font_ubuntu() {
+  local dir="/usr/local/share/fonts/JetBrainsMono"
+  local marker="$dir/.version" tmp url
+  if [[ -f $marker && $(cat "$marker") == "$FONT_VERSION" ]]; then
+    info "JetBrainsMono Nerd Font v$FONT_VERSION already installed"
+    return 0
+  fi
+  url="https://github.com/ryanoasis/nerd-fonts/releases/download/v$FONT_VERSION/JetBrainsMono.zip"
+  info "installing JetBrainsMono Nerd Font v$FONT_VERSION"
+  run sudo apt-get install -y curl unzip fontconfig
+  if ((DRY_RUN)); then
+    info "would download $url to $dir and refresh the font cache"
+    return 0
+  fi
+  tmp="$(mktemp -d)"
+  curl -fsSL "$url" -o "$tmp/font.zip"
+  sudo rm -rf "$dir"
+  sudo mkdir -p "$dir"
+  sudo unzip -oq "$tmp/font.zip" -d "$dir"
+  sudo rm -f "$dir"/*.txt "$dir"/*.md
+  echo "$FONT_VERSION" | sudo tee "$marker" >/dev/null
+  rm -rf "$tmp"
+  sudo fc-cache -f
+}
+
 # install_native: system packages, plus desktop packages and flatpaks unless
 # --cli-only. The "-desktop" lists hold GUI apps and anything WSL gets from
 # Windows instead (docker, fonts).
@@ -80,11 +144,14 @@ install_native() {
   case "$DISTRO" in
     ubuntu)
       mapfile -t pkgs < <(collect_lists apt)
+      # Third-party repos are for the desktop lists only (never on WSL).
+      ((CLI_ONLY)) || add_apt_repos
       ((CLI_ONLY)) || mapfile -t -O "${#pkgs[@]}" pkgs < <(collect_lists apt-desktop)
       ((${#pkgs[@]})) && {
         run sudo apt-get update
         run sudo apt-get install -y "${pkgs[@]}"
       }
+      ((CLI_ONLY)) || install_font_ubuntu
       ;;
     arch)
       mapfile -t pkgs < <(collect_lists pacman)
@@ -176,9 +243,9 @@ setup_ssh_key() {
   sed 's/^/    /' "$key.pub"
 }
 
-# install_hooks: pre-commit hook running gitleaks, in every repo that exists.
+# install_hooks: pre-commit hook running gitleaks and lint, in every repo that exists.
 install_hooks() {
-  echo "[7/8] gitleaks pre-commit hook"
+  echo "[7/8] pre-commit hook (gitleaks, lint)"
   local root hook
   while IFS= read -r root; do
     [[ -d $root/.git ]] || continue
@@ -189,14 +256,26 @@ install_hooks() {
     fi
     cat >"$hook" <<'HOOK'
 #!/usr/bin/env bash
-# Installed by ./setup bootstrap. Blocks commits that contain secrets.
+# Installed by ./setup bootstrap. Blocks commits that contain secrets or
+# scripts that fail the lint (each check is skipped if its tool is missing).
+rc=0
 if ! command -v gitleaks >/dev/null; then
   echo "pre-commit: gitleaks not found, skipping secret scan" >&2
-  exit 0
+else
+  # Newer gitleaks uses `git --staged`; older versions use `protect --staged`.
+  { gitleaks git --pre-commit --staged --redact 2>/dev/null \
+    || gitleaks protect --staged --redact; } || rc=1
 fi
-# Newer gitleaks uses `git --staged`; older versions use `protect --staged`.
-gitleaks git --pre-commit --staged --redact 2>/dev/null \
-  || gitleaks protect --staged --redact
+# Only repos that ship scripts/lint.sh (not the overlay) get linted.
+lint="$(git rev-parse --show-toplevel)/scripts/lint.sh"
+if [ -x "$lint" ]; then
+  if ! command -v shellcheck >/dev/null; then
+    echo "pre-commit: shellcheck not found, skipping lint" >&2
+  else
+    "$lint" || rc=1
+  fi
+fi
+exit "$rc"
 HOOK
     chmod +x "$hook"
     info "wrote $hook"
@@ -234,6 +313,19 @@ ensure_login_profile() {
   fi
   printf '%s\n' '# Login shells: load ~/.bashrc too. Created by ./setup bootstrap.' \
     '[ -r "$HOME/.bashrc" ] && . "$HOME/.bashrc"' >"$HOME/.bash_profile"
+}
+
+# setup_agent_status: register agent-status with Claude Code and opencode
+# (idempotent). Needs agent-status on PATH, i.e. after the Nix profile install.
+setup_agent_status() {
+  if ! command -v agent-status >/dev/null; then
+    info "agent-status not on PATH; skipping its Claude Code/opencode setup"
+    return 0
+  fi
+  run agent-status setup claudecode
+  if command -v opencode >/dev/null; then
+    run agent-status setup opencode
+  fi
 }
 
 # link_dotfiles: install the bashrc loader, then hand over to link.sh
@@ -291,6 +383,9 @@ main() {
   setup_ssh_key
   install_hooks
   link_dotfiles
+  setup_agent_status
+  # Wallpapers are for desktops only (CLI_ONLY is also set on WSL).
+  ((CLI_ONLY)) || sync_wallpapers clone
   echo "done."
 }
 

@@ -8,6 +8,7 @@
 #   adopt      move a file into a repo and link it back
 #   update     upgrade packages, then link
 #   cruft      exec auditing and unused-package report
+#   lint       syntax-check scripts (bash -n, shellcheck if installed)
 set -euo pipefail
 
 # Resolve the real location of this file so it works through symlinks too.
@@ -21,7 +22,7 @@ cmd="${1:-help}"
 shift || true
 
 case "$cmd" in
-  bootstrap | link | status | adopt | update | cruft)
+  bootstrap | link | status | adopt | update | cruft | lint)
     exec "$SCRIPTS/$cmd.sh" "$@"
     ;;
   help | -h | --help)

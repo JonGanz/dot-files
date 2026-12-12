@@ -183,6 +183,20 @@ is_wsl() {
   grep -qi microsoft /proc/version 2>/dev/null
 }
 
+# sync_wallpapers MODE: keep the public wallpapers repo at ~/Pictures/wallpapers.
+# MODE "clone" clones it if missing, then pulls; MODE "pull" only pulls an
+# existing clone. A separate repo, so it updates without touching this one.
+# Callers skip this on WSL / --cli-only (no desktop).
+sync_wallpapers() {
+  local dir="$HOME/Pictures/wallpapers"
+  if [[ -d $dir/.git ]]; then
+    run git -C "$dir" pull --ff-only
+  elif [[ $1 == clone ]]; then
+    run mkdir -p "$(dirname "$dir")"
+    run git clone https://github.com/JonGanz/wallpapers.git "$dir"
+  fi
+}
+
 # read_list FILE: print the entries of a package list, dropping comments/blanks.
 read_list() {
   [[ -f $1 ]] || return 0
