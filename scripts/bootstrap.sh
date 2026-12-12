@@ -8,7 +8,7 @@
 #   --dry-run   print what would run, change nothing
 #
 # Steps (each is idempotent): local.env, Nix, native packages, Nix profile,
-# SSH key, gitleaks pre-commit hook, symlinks. On NixOS the packages come from
+# git identity, SSH key, gitleaks pre-commit hook, symlinks. On NixOS the packages come from
 # `nixos-rebuild switch --flake .#<host>` (run that first), so the Nix, native
 # package and Nix profile steps are skipped there.
 set -euo pipefail
@@ -25,7 +25,7 @@ usage() {
 # write_local_env: create local.env, or update PROFILE in it if one is given.
 # OVERLAY is left alone so a hand-edited path survives.
 write_local_env() {
-  echo "[1/7] machine config ($LOCAL_ENV)"
+  echo "[1/8] machine config ($LOCAL_ENV)"
   if ((DRY_RUN)); then
     info "would set PROFILE=$PROFILE"
     return 0
@@ -48,7 +48,7 @@ write_local_env() {
 # This pipes a remote script into sh, the installer's documented method;
 # read it first at https://install.determinate.systems if that bothers you.
 install_nix() {
-  echo "[2/7] Nix"
+  echo "[2/8] Nix"
   if command -v nix >/dev/null; then
     info "already installed"
     return 0
@@ -75,7 +75,7 @@ collect_lists() {
 # --cli-only. The "-desktop" lists hold GUI apps and anything WSL gets from
 # Windows instead (docker, fonts).
 install_native() {
-  echo "[3/7] native packages ($DISTRO)"
+  echo "[3/8] native packages ($DISTRO)"
   local -a pkgs=() apps=()
   case "$DISTRO" in
     ubuntu)
@@ -106,7 +106,7 @@ install_native() {
 
 # install_nix_profile: install (or refresh) the flake package set for PROFILE.
 install_nix_profile() {
-  echo "[4/7] Nix packages (profile: $PROFILE)"
+  echo "[4/8] Nix packages (profile: $PROFILE)"
   # The built environment is named setup-<profile>, and that name appears in
   # its store path, so grep the profile listing for it.
   if ! ((DRY_RUN)) && nix_cmd profile list 2>/dev/null | grep -q "setup-$PROFILE"; then
@@ -118,9 +118,37 @@ install_nix_profile() {
   fi
 }
 
+# setup_git_identity: write the untracked ~/.config/git/identity (name/email,
+# asked interactively) if missing, and on WSL a ~/.config/git/platform file with
+# the Windows-interop settings. Both are included by dotfiles/gitconfig.
+setup_git_identity() {
+  echo "[5/8] git identity"
+  local dir="$HOME/.config/git" name email
+  if is_wsl && [[ ! -f $dir/platform ]]; then
+    if ((DRY_RUN)); then
+      info "would write $dir/platform (WSL settings)"
+    else
+      mkdir -p "$dir"
+      cp "$REPO_ROOT/dotfiles/gitconfig-wsl" "$dir/platform"
+    fi
+  fi
+  if [[ -f $dir/identity ]]; then
+    info "$dir/identity exists"
+    return 0
+  fi
+  if ((DRY_RUN)); then
+    info "would ask for name/email and write $dir/identity"
+    return 0
+  fi
+  read -r -p "  git user.name: " name
+  read -r -p "  git user.email: " email
+  mkdir -p "$dir"
+  printf '[user]\n\tname = %s\n\temail = %s\n' "$name" "$email" >"$dir/identity"
+}
+
 # setup_ssh_key: create an ed25519 key if none exists, insisting on a passphrase.
 setup_ssh_key() {
-  echo "[5/7] SSH key"
+  echo "[6/8] SSH key"
   local key="$HOME/.ssh/id_ed25519"
   if [[ -f $key ]]; then
     info "$key exists"
@@ -150,7 +178,7 @@ setup_ssh_key() {
 
 # install_hooks: pre-commit hook running gitleaks, in every repo that exists.
 install_hooks() {
-  echo "[6/7] gitleaks pre-commit hook"
+  echo "[7/8] gitleaks pre-commit hook"
   local root hook
   while IFS= read -r root; do
     [[ -d $root/.git ]] || continue
@@ -211,7 +239,7 @@ ensure_login_profile() {
 # link_dotfiles: install the bashrc loader, then hand over to link.sh
 # (forwarding --dry-run).
 link_dotfiles() {
-  echo "[7/7] symlinks"
+  echo "[8/8] symlinks"
   ensure_bashrc_loader
   ensure_login_profile
   if ((DRY_RUN)); then
@@ -259,6 +287,7 @@ main() {
     install_native
     install_nix_profile
   fi
+  setup_git_identity
   setup_ssh_key
   install_hooks
   link_dotfiles

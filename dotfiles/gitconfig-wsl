@@ -1,0 +1,16 @@
+# WSL-only git settings (Windows interop). Copied to ~/.config/git/platform by
+# ./setup bootstrap on WSL; not linked anywhere else.
+[core]
+	symlinks = false
+
+[diff]
+	tool = bc3
+
+[difftool "bc3"]
+	cmd = BComp.exe "$(wslpath -aw $LOCAL)" "$(wslpath -aw $REMOTE)"
+
+[merge]
+	tool = bc3
+
+[mergetool "bc3"]
+	cmd = BComp.exe "$(wslpath -aw $LOCAL)" "$(wslpath -aw $REMOTE)" "$(wslpath -aw $BASE)" "$(wslpath -aw $MERGED)"

@@ -4,6 +4,7 @@
 #       name = Your Name
 #       email = you@example.com
 # (included below if present; git silently ignores a missing include)
+# ./setup bootstrap creates both identity and, on WSL, ~/.config/git/platform.
 # Work identity: ~/work/.gitconfig (overlay) is included for repos under ~/work/.
 
 [alias]
@@ -22,26 +23,14 @@
 	st = status
 
 [core]
-    editor = nvim -f
-    symlinks = false
-
-[diff]
-	tool = bc3
-
-[difftool "bc3"]
-	cmd = BComp.exe "$(wslpath -aw $LOCAL)" "$(wslpath -aw $REMOTE)"
-
-[merge]
-	tool = bc3
-
-[mergetool "bc3"]
-	cmd = BComp.exe "$(wslpath -aw $LOCAL)" "$(wslpath -aw $REMOTE)" "$(wslpath -aw $BASE)" "$(wslpath -aw $MERGED)"
+	editor = nvim -f
 
 [pull]
 	rebase = true
 
 [include]
 	path = ~/.config/git/identity
+	path = ~/.config/git/platform
 
 # Must come after the identity include so the work identity wins under ~/work/
 [includeIf "gitdir:~/work/"]
