@@ -3,7 +3,7 @@
 # It adds this repo's package lists and desktop/dev defaults on top of whatever
 # the host's own configuration.nix (usually the installer's) already says.
 # Host-specific choices go in machines/<host>/default.nix via `setup.*` below.
-{ config, lib, pkgs, ... }:
+{ config, lib, pkgs, inputs, ... }:
 
 let
   cfg = config.setup;
@@ -62,7 +62,9 @@ in
 
     # --- Desktop ------------------------------------------------------------
     (lib.mkIf cfg.desktop {
-      environment.systemPackages = packages.desktopForProfile cfg.profile;
+      environment.systemPackages = packages.desktopForProfile cfg.profile
+        # Hex (voice dictation) comes from its own flake input.
+        ++ [ inputs.hex.packages.${pkgs.stdenv.hostPlatform.system}.default ];
 
       fonts.packages = [ pkgs.nerd-fonts.jetbrains-mono ];
 

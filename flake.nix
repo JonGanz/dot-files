@@ -2,8 +2,10 @@
   description = "Machine setup: CLI package sets per profile";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+  # Hex (voice dictation) is not in nixpkgs; it keeps its own nixpkgs pin.
+  inputs.hex.url = "github:anomalyco/hex";
 
-  outputs = { self, nixpkgs }:
+  outputs = { self, nixpkgs, ... }@inputs:
     let
       systems = [ "x86_64-linux" "aarch64-linux" ];
 
@@ -41,6 +43,7 @@
       # Built with: sudo nixos-rebuild switch --flake .#<directory name>
       nixosConfigurations = nixpkgs.lib.genAttrs hostNames (name:
         nixpkgs.lib.nixosSystem {
+          specialArgs = { inherit inputs; };
           modules = [ ./nixos ./machines/${name} ];
         });
     };

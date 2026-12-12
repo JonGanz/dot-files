@@ -73,7 +73,8 @@ rec {
     wezterm
     gimp
     drawio
-    # Handy (speech-to-text) and Snapmaker Orca are not packaged; see native/.
+    # Hex (voice dictation) is added in nixos/default.nix from its flake input.
+    # Snapmaker Orca is not packaged; see native/.
   ];
   desktopPersonal = [ ]; # steam is enabled in nixos/default.nix instead
   desktopWork = with pkgs; [ mysql-workbench ];
