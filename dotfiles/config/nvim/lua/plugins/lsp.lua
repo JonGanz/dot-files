@@ -56,7 +56,6 @@ return {
                 'gopls',
                 'lua_ls',
                 'marksman',
-                'omnisharp',
                 'ruff',
                 'rust_analyzer',
                 'sqlls',
@@ -111,6 +110,9 @@ return {
             vim.lsp.config('vue_ls', vue_ls_config)
             vim.lsp.config('ts_ls', ts_ls_config)
             vim.lsp.enable({ 'ts_ls', 'vue_ls' })
+
+            -- C#: OmniSharp comes from Nix (packages.nix), not Mason.
+            vim.lsp.enable('omnisharp')
 
             -- Enable in-line diagnostics.
             vim.diagnostic.config({

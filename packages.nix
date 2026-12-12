@@ -44,6 +44,7 @@ rec {
     nodejs_24
     rustup
     go
+    omnisharp-roslyn  # C# LSP; Mason's registry entry is broken
     python3
     python3Packages.pip
   ];
