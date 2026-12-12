@@ -11,6 +11,7 @@ rec {
     # essentials
     bats
     curl
+    wget
     dos2unix
     ffmpeg
     fzf
