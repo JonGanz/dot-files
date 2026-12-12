@@ -7,6 +7,5 @@ gui:
   theme:
     selectedLineBgColor:
       - '#383937'
-  authorColors: 
-    '*': '#d3869b'
-
+    authorColors:
+      '*': '#d3869b'
