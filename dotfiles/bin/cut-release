@@ -8,6 +8,7 @@ fi
 SEMVER="$1"
 FLAG="$2"  # optional --tag
 
+# shellcheck disable=SC2034 # kept for readability/future use
 MAJOR_MINOR=$(echo "$SEMVER" | cut -d '.' -f 1,2)
 PATCH=$(echo "$SEMVER" | cut -d '.' -f 3)
 
@@ -18,6 +19,7 @@ else
 fi
 
 SOURCE_BRANCH="develop"
+# shellcheck disable=SC2034 # kept for readability/future use
 CURRENT_BRANCH=$(git symbolic-ref --short HEAD)
 TARGET_BRANCH="${BRANCH_TYPE}/${SEMVER}"
 

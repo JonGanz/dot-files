@@ -6,6 +6,7 @@ if [[ -z "$1" ]]; then
 fi
 
 SEMVER="$1"
+# shellcheck disable=SC2034 # kept for readability/future use
 MAJOR_MINOR=$(echo "$SEMVER" | cut -d '.' -f 1,2)
 PATCH=$(echo "$SEMVER" | cut -d '.' -f 3)
 

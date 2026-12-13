@@ -1,6 +1,7 @@
 #!/bin/bash
 
 escape_for_cmd() {
+    # shellcheck disable=SC2001 # sed is clearer here
     echo "$1" | sed 's|&|^&|g'
 }
 
@@ -23,7 +24,7 @@ url_encode() {
 }
 
 # Get the current branch name
-branch_name=$(url_encode $(git rev-parse --abbrev-ref HEAD))
+branch_name=$(url_encode "$(git rev-parse --abbrev-ref HEAD)")
 
 # Get the remote repository URL
 remote_url=$(git config --get remote.origin.url)
@@ -37,11 +38,12 @@ target_branch=$(url_encode "${1:-develop}")
 # Determine the platform based on the remote URL
 if [[ $remote_url == *"github.com"* ]]; then
     platform="GitHub"
-    repo_name=$(echo $remote_url | sed -e 's|.*github.com[:/]||' -e 's|\.git||')
+    repo_name=$(echo "$remote_url" | sed -e 's|.*github.com[:/]||' -e 's|\.git||')
     pr_url="https://github.com/${repo_name}/compare/${target_branch}...${branch_name}?expand=1"
 elif [[ $remote_url == *"bitbucket.org"* ]]; then
+    # shellcheck disable=SC2034 # informational; kept for readability
     platform="BitBucket"
-    repo_name=$(echo $remote_url | sed -e 's|.*bitbucket.org[:/]||' -e 's|\.git||')
+    repo_name=$(echo "$remote_url" | sed -e 's|.*bitbucket.org[:/]||' -e 's|\.git||')
     pr_url="https://bitbucket.org/${repo_name}/pull-requests/new?source=${branch_name}&dest=${target_branch}"
 else
     echo -e "\e[31mUnsupported platform."

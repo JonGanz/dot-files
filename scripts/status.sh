@@ -17,9 +17,9 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 # unmanaged_items: print every entry in a children target dir that is not a
 # symlink into one of our repos.
 unmanaged_items() {
-  local root mode src dst entry link
+  local root mode dst entry link
   while IFS= read -r root; do
-    while IFS=$'\t' read -r mode src dst; do
+    while IFS=$'\t' read -r mode _ dst; do
       [[ $mode == children && -d $dst ]] || continue
       while IFS= read -r entry; do
         if [[ -L $entry ]]; then
@@ -53,6 +53,7 @@ print_section() {
   lines="$(cat)"
   [[ -n $lines ]] || return 0
   printf '%s:\n' "$title"
+  # shellcheck disable=SC2001 # sed is clearer than parameter expansion for a per-line prefix
   sed 's/^/  /' <<<"$lines"
 }
 
@@ -75,6 +76,7 @@ main() {
   local root changes
   while IFS= read -r root; do
     changes="$(git -C "$root" status --short 2>/dev/null || true)"
+    # shellcheck disable=SC2001 # sed is clearer than parameter expansion for a per-line prefix
     [[ -n $changes ]] && printf 'drift in %s:\n%s\n' "$root" "$(sed 's/^/  /' <<<"$changes")"
   done < <(repo_roots)
   return 0

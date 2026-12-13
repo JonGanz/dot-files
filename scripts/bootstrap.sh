@@ -176,7 +176,7 @@ install_nix_profile() {
   echo "[4/8] Nix packages (profile: $PROFILE)"
   # The built environment is named setup-<profile>, and that name appears in
   # its store path, so grep the profile listing for it.
-  if ! ((DRY_RUN)) && nix_cmd profile list 2>/dev/null | grep -q "setup-$PROFILE"; then
+  if ! ((DRY_RUN)) && grep -q "setup-$PROFILE" < <(nix_cmd profile list 2>/dev/null); then
     info "already installed; upgrading"
     nix_cmd profile upgrade --all
   else
@@ -287,6 +287,7 @@ HOOK
 ensure_bashrc_loader() {
   local rc="$HOME/.bashrc" begin="# >>> setup:bashrc.d >>>" end="# <<< setup:bashrc.d <<<"
   local block
+  # shellcheck disable=SC2016 # literal $HOME/$f is intended: expanded when ~/.bashrc runs the block
   block="$begin"$'\n''for f in "$HOME"/.bashrc.d/*.sh; do [ -r "$f" ] && . "$f"; done'$'\n'"$end"
   if ((DRY_RUN)); then
     info "would ensure the bashrc.d loader block in $rc"
@@ -311,6 +312,7 @@ ensure_login_profile() {
     info "would create ~/.bash_profile to load ~/.bashrc"
     return 0
   fi
+  # shellcheck disable=SC2016 # literal $HOME is intended: expanded when the login shell runs it
   printf '%s\n' '# Login shells: load ~/.bashrc too. Created by ./setup bootstrap.' \
     '[ -r "$HOME/.bashrc" ] && . "$HOME/.bashrc"' >"$HOME/.bash_profile"
 }
@@ -323,7 +325,7 @@ install_overlay_extras() {
   echo "[overlay] extras from $OVERLAY_ROOT"
   # NixOS gets packages from nixos-rebuild, so only other distros use a profile.
   if [[ $DISTRO != nixos && -f $OVERLAY_ROOT/flake.nix ]]; then
-    if ! ((DRY_RUN)) && nix_cmd profile list 2>/dev/null | grep -q "setup-overlay-$PROFILE"; then
+    if ! ((DRY_RUN)) && grep -q "setup-overlay-$PROFILE" < <(nix_cmd profile list 2>/dev/null); then
       nix_cmd profile upgrade --all
     else
       run nix --extra-experimental-features 'nix-command flakes' \

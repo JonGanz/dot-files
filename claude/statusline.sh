@@ -26,6 +26,7 @@ CTX_RED='\033[91m'
 VEL_GREEN='\033[92m'
 VEL_RED='\033[91m'
 
+# shellcheck disable=SC2034 # palette entry kept for completeness
 LINK_GRAY='\033[90m'
 
 PIPE="${DIM}${GRAY_DIM} | ${RESET}"
@@ -133,7 +134,7 @@ fi
 # --- Join with dim-gray pipe separators ---
 result=""
 for i in "${!segments[@]}"; do
-    if [ $i -gt 0 ]; then
+    if [ "$i" -gt 0 ]; then
         result="${result}${PIPE}"
     fi
     result="${result}${segments[$i]}"

@@ -15,12 +15,14 @@ STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/setup"
 LOCAL_ENV="$CONFIG_DIR/local.env"
 
 # Every target path `link` has created, one per line. Used to find stale links.
+# shellcheck disable=SC2034 # read by the scripts that source this file
 LINK_STATE="$STATE_DIR/links"
 
 # Set to 1 by --dry-run; `run` then prints commands instead of executing them.
 DRY_RUN=0
 
 # Defaults, overridden by local.env.
+# shellcheck disable=SC2034 # read by the scripts that source this file
 PROFILE=""
 OVERLAY="$HOME/.config/setup-private"
 
@@ -51,6 +53,7 @@ run() {
 
 # expand_home PATH: turn a leading "~" into $HOME (the map and env files use "~").
 expand_home() {
+  # shellcheck disable=SC2088 # the case patterns match a literal "~" argument, not expand it
   case "$1" in
     "~") printf '%s\n' "$HOME" ;;
     "~/"*) printf '%s\n' "$HOME/${1#"~/"}" ;;
@@ -61,6 +64,7 @@ expand_home() {
 # tilde_path PATH: the reverse of expand_home, for writing portable map lines.
 tilde_path() {
   if [[ $1 == "$HOME"/* ]]; then
+    # shellcheck disable=SC2088 # a literal "~" is intended: this writes portable map lines
     printf '%s\n' "~/${1#"$HOME"/}"
   else
     printf '%s\n' "$1"

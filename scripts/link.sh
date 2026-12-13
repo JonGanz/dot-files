@@ -116,9 +116,9 @@ prune_stale() {
 
 # scan_dirs: every directory some map rule links into (deduplicated).
 scan_dirs() {
-  local root mode src dst
+  local root mode dst
   while IFS= read -r root; do
-    while IFS=$'\t' read -r mode src dst; do
+    while IFS=$'\t' read -r mode _ dst; do
       if [[ $mode == children ]]; then
         printf '%s\n' "$dst"
       else

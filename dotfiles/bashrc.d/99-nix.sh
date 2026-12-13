@@ -2,6 +2,7 @@
 # SDK installs (nvm, cargo, go) and distro packages keep winning.
 for _nix_sh in /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh \
                "$HOME/.nix-profile/etc/profile.d/nix.sh"; do
+    # shellcheck disable=SC1090 # path is chosen at runtime; the files are optional
     if [ -r "$_nix_sh" ]; then . "$_nix_sh"; break; fi
 done
 unset _nix_sh
