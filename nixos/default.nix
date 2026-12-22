@@ -21,6 +21,11 @@ in
       default = true;
       description = "KDE Plasma (replacing GNOME), desktop apps and fonts. Turn off for headless hosts.";
     };
+    nvidia = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Proprietary NVIDIA driver (open kernel modules, Turing and newer) with 32-bit GL for Steam.";
+    };
   };
 
   config = lib.mkMerge [
@@ -58,6 +63,35 @@ in
       services.displayManager.sddm.enable = true;
       services.desktopManager.gnome.enable = lib.mkForce false;
       services.displayManager.gdm.enable = lib.mkForce false;
+    })
+
+    # --- NVIDIA (opt-in per host, e.g. RTX 3070) ----------------------------
+    # Option names checked against nixpkgs nixos/modules/hardware/video/nvidia.nix
+    # (not evaluated: Nix was unavailable when written). allowUnfree is set above.
+    (lib.mkIf cfg.nvidia {
+      # Loads the driver; also the trigger for the rest of the nvidia module.
+      # Applies to Wayland sessions too, despite the name.
+      services.xserver.videoDrivers = [ "nvidia" ];
+
+      # OpenGL/Vulkan, plus 32-bit libraries for Steam and Proton.
+      hardware.graphics = {
+        enable = true;
+        enable32Bit = true;
+      };
+
+      # Needed for Wayland (Plasma 6) and smooth X11; defaults on for >= 535.
+      hardware.nvidia.modesetting.enable = true;
+
+      # Open kernel modules: supported and recommended on Turing and newer (the
+      # 3070 is Ampere). Must be set explicitly on driver >= 560. Use false for
+      # Pascal or older cards.
+      hardware.nvidia.open = true;
+
+      # The nvidia-settings GUI.
+      hardware.nvidia.nvidiaSettings = true;
+
+      # Latest stable driver for the running kernel.
+      hardware.nvidia.package = config.boot.kernelPackages.nvidiaPackages.stable;
     })
 
     # --- Desktop ------------------------------------------------------------
