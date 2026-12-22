@@ -73,6 +73,7 @@ rec {
   desktop = with pkgs; [
     wezterm
     gimp
+    inkscape
     drawio
     brave
     # Hex (voice dictation) is added in nixos/default.nix from its flake input.
