@@ -187,18 +187,33 @@ is_wsl() {
   grep -qi microsoft /proc/version 2>/dev/null
 }
 
-# sync_wallpapers MODE: keep the public wallpapers repo at ~/Pictures/wallpapers.
+# sync_wallpapers MODE: keep the wallpapers repo at ~/Pictures/wallpapers.
 # MODE "clone" clones it if missing, then pulls; MODE "pull" only pulls an
 # existing clone. A separate repo, so it updates without touching this one.
+# Wallpapers are optional: any failure warns and returns 0, never aborts.
+# Git never prompts for credentials (GIT_TERMINAL_PROMPT=0, no helper): it uses
+# SSH when GitHub accepts our key, else anonymous HTTPS (works only if public).
 # Callers skip this on WSL / --cli-only (no desktop).
 sync_wallpapers() {
   local dir="$HOME/Pictures/wallpapers"
+  local ssh_url=git@github.com:JonGanz/wallpapers.git
+  local https_url=https://github.com/JonGanz/wallpapers.git
+  local url=$https_url
+  # git wrapper: fail fast instead of asking for a username/password.
+  local -a g=(env GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=true SSH_ASKPASS= git -c credential.helper=)
   if [[ -d $dir/.git ]]; then
-    run git -C "$dir" pull --ff-only
+    run "${g[@]}" -C "$dir" pull --ff-only || warn "wallpapers: pull failed (continuing)"
   elif [[ $1 == clone ]]; then
+    # ssh -T exits 1 with a greeting when auth works (255 means it failed).
+    if ((DRY_RUN)) || ssh -o BatchMode=yes -o ConnectTimeout=5 -T git@github.com >/dev/null 2>&1 \
+      || [[ $? -eq 1 ]]; then
+      url=$ssh_url
+    fi
     run mkdir -p "$(dirname "$dir")"
-    run git clone https://github.com/JonGanz/wallpapers.git "$dir"
+    run "${g[@]}" clone "$url" "$dir" \
+      || warn "wallpapers: clone of $url failed; repo is private or no SSH key set up. Skipping."
   fi
+  return 0
 }
 
 # read_list FILE: print the entries of a package list, dropping comments/blanks.

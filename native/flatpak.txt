@@ -2,3 +2,4 @@
 # WezTerm is native (pacman) rather than flatpak: the sandbox hides your host shell.
 com.jgraph.drawio.desktop
 org.gimp.GIMP
+com.brave.Browser

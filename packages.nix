@@ -74,6 +74,7 @@ rec {
     wezterm
     gimp
     drawio
+    brave
     # Hex (voice dictation) is added in nixos/default.nix from its flake input.
   ];
   # steam is enabled in nixos/default.nix instead. Snapmaker Orca is built from
