@@ -1,6 +1,7 @@
 # Flatpak app IDs for machines that are not WSL. Profile extras: flatpak.personal.txt / flatpak.work.txt.
 # WezTerm is native (pacman) rather than flatpak: the sandbox hides your host shell.
-com.jgraph.drawio.desktop
+com.spotify.Client
+org.blender.Blender
 org.gimp.GIMP
 org.inkscape.Inkscape
 com.brave.Browser

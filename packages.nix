@@ -74,14 +74,15 @@ rec {
     wezterm
     gimp
     inkscape
-    drawio
+    spotify
+    blender
     brave
     # Hex (voice dictation) is added in nixos/default.nix from its flake input.
   ];
   # steam is enabled in nixos/default.nix instead. Snapmaker Orca is built from
   # source by pkgs/snapmaker-orca.nix (hash placeholder: see that file).
   desktopPersonal = [ (pkgs.callPackage ./pkgs/snapmaker-orca.nix { }) ];
-  desktopWork = with pkgs; [ mysql-workbench ];
+  desktopWork = with pkgs; [ mysql-workbench drawio ];
 
   # forProfile / desktopForProfile: pick the lists for "personal" or "work".
   forProfile = profile: base ++ (if profile == "work" then work else personal);

@@ -1,0 +1,2 @@
+# Work-only flatpaks.
+com.jgraph.drawio.desktop
