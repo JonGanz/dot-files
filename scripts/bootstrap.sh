@@ -72,7 +72,8 @@ collect_lists() {
 }
 
 # apt_add_repo NAME KEYURL KEYFILE LINE: add an apt repo idempotently. Downloads
-# the signing key to KEYFILE (dearmored) and writes LINE (which must reference
+# the signing key to KEYFILE (dearmored, unless KEYURL ends in .noarmor.gpg,
+# which is already binary and is installed as is) and writes LINE (which must reference
 # KEYFILE via signed-by) to /etc/apt/sources.list.d/NAME.list. Does nothing if
 # the list file already exists.
 apt_add_repo() {
@@ -84,12 +85,16 @@ apt_add_repo() {
   fi
   info "adding $name apt repo"
   run sudo install -d -m 0755 "$(dirname "$keyfile")"
-  run sh -c "curl -fsSL '$keyurl' | sudo gpg --dearmor --yes -o '$keyfile'"
+  if [[ $keyurl == *.noarmor.gpg ]]; then
+    run sh -c "curl -fsSL '$keyurl' | sudo tee '$keyfile' >/dev/null"
+  else
+    run sh -c "curl -fsSL '$keyurl' | sudo gpg --dearmor --yes -o '$keyfile'"
+  fi
   run sh -c "echo '$line' | sudo tee '$list' >/dev/null"
 }
 
-# add_apt_repos: Docker's and WezTerm's official apt repos (Ubuntu only), so
-# docker-ce and wezterm in native/apt-desktop.txt can be installed.
+# add_apt_repos: Docker's, WezTerm's and Tailscale's official apt repos (Ubuntu
+# only), so docker-ce, wezterm and tailscale in native/apt-desktop.txt can be installed.
 add_apt_repos() {
   # UBUNTU_CODENAME is the Ubuntu base even on derivatives such as Mint.
   local codename arch
@@ -102,6 +107,10 @@ add_apt_repos() {
   apt_add_repo wezterm https://apt.fury.io/wez/gpg.key \
     /usr/share/keyrings/wezterm-fury.gpg \
     "deb [signed-by=/usr/share/keyrings/wezterm-fury.gpg] https://apt.fury.io/wez/ * *"
+  # Tailscale ships its key already dearmored (.noarmor.gpg).
+  apt_add_repo tailscale "https://pkgs.tailscale.com/stable/ubuntu/$codename.noarmor.gpg" \
+    /usr/share/keyrings/tailscale-archive-keyring.gpg \
+    "deb [signed-by=/usr/share/keyrings/tailscale-archive-keyring.gpg] https://pkgs.tailscale.com/stable/ubuntu $codename main"
 }
 
 # JetBrains Mono Nerd Font release to install on Ubuntu (no apt package).
@@ -159,6 +168,12 @@ install_native() {
       ((${#pkgs[@]})) && run sudo pacman -S --needed --noconfirm "${pkgs[@]}"
       ;;
   esac
+
+  # Tailscale daemon: desktop only (WSL uses the Windows host's Tailscale).
+  # enable --now is idempotent. Log in once by hand: sudo tailscale up
+  if ((!CLI_ONLY)); then
+    run sudo systemctl enable --now tailscaled
+  fi
 
   # Flatpaks are desktop-only.
   if ((!CLI_ONLY)); then

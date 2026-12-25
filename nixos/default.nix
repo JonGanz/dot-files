@@ -103,6 +103,9 @@ in
       fonts.packages = [ pkgs.nerd-fonts.jetbrains-mono ];
 
       programs.steam.enable = cfg.profile == "personal";
+
+      # Tailscale daemon + CLI; run `sudo tailscale up` once to log in.
+      services.tailscale.enable = true;
     })
   ];
 }

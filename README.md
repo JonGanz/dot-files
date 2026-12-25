@@ -54,7 +54,7 @@ git clone -b nix/master https://github.com/JonGanz/dot-files.git ~/setup && cd ~
 ./setup bootstrap --profile personal
 ```
 
-Bootstrap is idempotent. It installs Nix, apt packages and flatpaks from `native/`, the Nix package set for the profile, generates an SSH key if missing (asks for a passphrase), installs the pre-commit hook (gitleaks, plus lint when shellcheck is present), then links dotfiles. On desktop installs it also adds Docker's and WezTerm's apt repos and installs the pinned JetBrainsMono Nerd Font.
+Bootstrap is idempotent. It installs Nix, apt packages and flatpaks from `native/`, the Nix package set for the profile, generates an SSH key if missing (asks for a passphrase), installs the pre-commit hook (gitleaks, plus lint when shellcheck is present), then links dotfiles. On desktop installs it also adds Docker's, WezTerm's and Tailscale's apt repos, enables `tailscaled` (log in once by hand: `sudo tailscale up`), and installs the pinned JetBrainsMono Nerd Font.
 
 ## Arch
 
