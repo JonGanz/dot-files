@@ -77,11 +77,20 @@ rec {
     spotify
     blender
     brave
+    signal-desktop
+    mpv
+    zapzap # WhatsApp (unofficial wrapper)
     # Hex (voice dictation) is added in nixos/default.nix from its flake input.
   ];
   # steam is enabled in nixos/default.nix instead. Snapmaker Orca is built from
   # source by pkgs/snapmaker-orca.nix (hash placeholder: see that file).
-  desktopPersonal = [ (pkgs.callPackage ./pkgs/snapmaker-orca.nix { }) ];
+  desktopPersonal = [ (pkgs.callPackage ./pkgs/snapmaker-orca.nix { }) ] ++ (with pkgs; [
+    discord
+    localsend
+    jellyfin-desktop # successor of jellyfin-media-player
+    readest
+    openscad
+  ]);
   desktopWork = with pkgs; [ mysql-workbench drawio ];
 
   # forProfile / desktopForProfile: pick the lists for "personal" or "work".

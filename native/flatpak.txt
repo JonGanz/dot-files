@@ -5,3 +5,6 @@ org.blender.Blender
 org.gimp.GIMP
 org.inkscape.Inkscape
 com.brave.Browser
+org.signal.Signal
+io.mpv.Mpv
+com.rtosta.zapzap
