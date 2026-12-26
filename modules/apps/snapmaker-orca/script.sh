@@ -1,8 +1,8 @@
 #!/bin/bash
 
-ORCA_VERSION="2.4.1"
+ORCA_VERSION="2.4.2"
 ORCA_URL="https://github.com/Snapmaker/OrcaSlicer/releases/download/v${ORCA_VERSION}/Snapmaker_Orca-Linux-flatpak_V${ORCA_VERSION}_x86_64.flatpak"
-ORCA_SHA256="e2b5d203c1020ef172715da64d07e61dd13a06cf6246eb377c00e394301b04e2"
+ORCA_SHA256="295e05ff9b25e97e325d58b2eb47a76e97710897f0ce9a79cb9167dad823f44e"
 ORCA_MARKER="$HOME/.local/state/snapmaker-orca/installed.sha256"
 
 install() {
