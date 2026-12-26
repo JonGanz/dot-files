@@ -63,15 +63,14 @@ configure() {
 
     # Orca's 3D view doesn't render on NVIDIA's proprietary GL; Mesa zink
     # (GL over the NVIDIA Vulkan driver) renders correctly at GPU speed.
-    # Hide legacy Type1/X11 host fonts that crash libpangoft2.
+    # Only the runtime's own fonts are exposed (fonts.conf). Host fonts (legacy
+    # Type1/bitmap, colour emoji, CJK .ttc, variable fonts) make pango crash with
+    # a null deref in libpangoft2, e.g. in file dialogs with CJK filenames or the
+    # support interface-layer popup. The crash does not occur under
+    # `flatpak run --devel`; `--allow=devel` would also hide it but weakens the
+    # sandbox, so it is deliberately not applied.
     local conf="$HOME/.config/snapmaker-orca/fonts.conf"
     symlink_file "$DIR/config/snapmaker-orca/fonts.conf" "$conf" || return 1
-    # KNOWN ISSUE: Orca still segfaults in libpangoft2 when a file dialog lists
-    # a directory containing CJK filenames. It does not crash under
-    # `flatpak run --devel` (which relaxes the seccomp filter), so adding
-    # `--allow=devel` below is a working but sandbox-weakening workaround. It is
-    # deliberately not applied; the real cause (likely a seccomp-blocked
-    # syscall) is unidentified. Avoid CJK filenames, or compare `strace -f`.
     flatpak override --user \
         --filesystem="$HOME/.config/snapmaker-orca:ro" \
         --env=FONTCONFIG_FILE="$conf" \
