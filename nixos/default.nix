@@ -26,6 +26,39 @@ in
       default = false;
       description = "Proprietary NVIDIA driver (open kernel modules, Turing and newer) with 32-bit GL for Steam.";
     };
+    models = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "Mount a dedicated partition for large LLM model files.";
+      };
+      device = lib.mkOption {
+        type = lib.types.str;
+        example = "/dev/disk/by-label/models";
+        description = "Block device of the models partition (prefer by-label or by-uuid paths).";
+      };
+      mountPoint = lib.mkOption {
+        type = lib.types.str;
+        default = "/models";
+        description = "Where the models partition is mounted.";
+      };
+      fsType = lib.mkOption {
+        type = lib.types.str;
+        default = "ext4";
+        description = "Filesystem type of the models partition.";
+      };
+      owner = lib.mkOption {
+        type = lib.types.str;
+        default = "root";
+        description = "User that owns the mount point directory (set to your login user). There is no global setup user option, so this is per-feature.";
+      };
+    };
+
+    ollama.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Run Ollama as a pinned Docker container (127.0.0.1:11434), declared in this config. Uses the models partition for storage if setup.models.enable, and the GPU if setup.nvidia.";
+    };
   };
 
   config = lib.mkMerge [
@@ -92,6 +125,64 @@ in
 
       # Latest stable driver for the running kernel.
       hardware.nvidia.package = config.boot.kernelPackages.nvidiaPackages.stable;
+    })
+
+    # --- NVIDIA container toolkit (CDI) ---------------------------------------
+    # Generates a CDI spec (nvidia.com/gpu=all) at boot and turns on Docker's CDI
+    # feature, so containers can use the GPU via `--device=nvidia.com/gpu=all`.
+    # Option name checked against nixpkgs nixos/modules/services/hardware/
+    # nvidia-container-toolkit (not evaluated: Nix was unavailable when written).
+    (lib.mkIf cfg.nvidia {
+      hardware.nvidia-container-toolkit.enable = true;
+    })
+
+    # --- Models partition (opt-in per host) -----------------------------------
+    # nofail: a missing/unplugged disk must not drop boot into emergency mode.
+    (lib.mkIf cfg.models.enable {
+      fileSystems.${cfg.models.mountPoint} = {
+        device = cfg.models.device;
+        fsType = cfg.models.fsType;
+        options = [ "nofail" ];
+      };
+
+      # Make the mounted root directory owned by the chosen user. tmpfiles
+      # applies to the mounted filesystem's root once it is mounted.
+      systemd.tmpfiles.rules = [
+        "d ${cfg.models.mountPoint} 0755 ${cfg.models.owner} users -"
+      ];
+    })
+
+    # --- Ollama (opt-in per host), pinned and versioned here -----------------
+    # Runs via oci-containers on the *rootful* system docker daemon (systemd
+    # units need it); the rootless daemon above is per-user and unrelated. The two
+    # coexist: separate sockets and data dirs; DOCKER_HOST (set for login shells)
+    # points your `docker` CLI at the rootless one, so `docker ps` will NOT show
+    # this container: use `sudo DOCKER_HOST=unix:///run/docker.sock docker ps`.
+    # Not evaluated: Nix was unavailable when written.
+    (lib.mkIf cfg.ollama.enable {
+      # oci-containers with the docker backend already enables this; explicit for clarity.
+      virtualisation.docker.enable = true;
+      virtualisation.oci-containers.backend = "docker";
+
+      virtualisation.oci-containers.containers.ollama = {
+        # Tag pinned together with its manifest digest (tag for humans, digest
+        # for reproducibility). Bump both when upgrading.
+        image = "ollama/ollama:0.40.26@sha256:668c3d617fb5909328accbb74eb435e2fde5573a6b8227636c6d90fa0abf52b5";
+        autoStart = true;
+        # Loopback only: not exposed to the network.
+        ports = [ "127.0.0.1:11434:11434" ];
+        volumes = [
+          "${if cfg.models.enable then "${cfg.models.mountPoint}/ollama" else "/var/lib/ollama"}:/root/.ollama"
+        ];
+        # GPU through CDI (needs setup.nvidia, see the toolkit block above).
+        extraOptions = lib.optional cfg.nvidia "--device=nvidia.com/gpu=all";
+      };
+
+      # Docker would create a missing bind-mount source as root anyway; make it
+      # explicit so it exists with the right owner before the container starts.
+      systemd.tmpfiles.rules = [
+        "d ${if cfg.models.enable then "${cfg.models.mountPoint}/ollama" else "/var/lib/ollama"} 0755 root root -"
+      ];
     })
 
     # --- Desktop ------------------------------------------------------------
