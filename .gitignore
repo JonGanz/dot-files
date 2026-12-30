@@ -1,3 +1,4 @@
 .local.env
 config/claude/skills/synced
 /config/claude/skills/report-status/SKILL.md
+config/claude/skills/.trash/
