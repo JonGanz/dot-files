@@ -5,13 +5,20 @@
 # the ~/.bashrc.d/zz-nix.sh link and /nix.
 
 NIX_FLAKE="$DIR/nix"
-NIX_PROFILE_NAME="setup-cli"
 NIX_DAEMON_SH="/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh"
 
 nix_env() {
     # shellcheck disable=SC1090
     [ -r "$NIX_DAEMON_SH" ] && . "$NIX_DAEMON_SH"
     has_cmd nix
+}
+
+# Name of our entry in the Nix profile, empty if absent. Nix picks the name itself
+# (from the flake's directory, plus a suffix on collision), so look it up by URL.
+nix_profile_entry() {
+    nix profile list | awk -v url="path:$NIX_FLAKE" '
+        /^Name:/ { name = $2 }
+        /^Original flake URL:/ && substr($0, index($0, "path:")) == url { print name; exit }'
 }
 
 install() {
@@ -39,8 +46,10 @@ configure() {
 
     nix_env || { log_error "nix not on PATH (start a new shell after the first install)"; return 1; }
 
-    if nix profile list 2>/dev/null | grep -q "$NIX_PROFILE_NAME"; then
-        nix profile upgrade "$NIX_PROFILE_NAME" || return 1
+    local entry
+    entry="$(nix_profile_entry)"
+    if [ -n "$entry" ]; then
+        nix profile upgrade "$entry" || return 1
     else
         nix profile install "path:$NIX_FLAKE#default" || return 1
     fi
