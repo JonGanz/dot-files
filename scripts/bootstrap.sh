@@ -228,10 +228,11 @@ setup_git_identity() {
   printf '[user]\n\tname = %s\n\temail = %s\n' "$name" "$email" >"$dir/identity"
 }
 
-# setup_ssh_key: create an ed25519 key if none exists, insisting on a passphrase.
+# setup_ssh_key: create the personal ed25519 key (the one dotfiles/ssh/config uses)
+# if it does not exist yet, insisting on a passphrase.
 setup_ssh_key() {
   echo "[6/8] SSH key"
-  local key="$HOME/.ssh/id_ed25519"
+  local key="$HOME/.ssh/id_ed25519_personal"
   if [[ -f $key ]]; then
     info "$key exists"
     return 0
