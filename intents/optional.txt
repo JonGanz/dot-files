@@ -4,3 +4,4 @@
 apps/syncthing
 apps/zellij
 sdks/zig
+core/nix
