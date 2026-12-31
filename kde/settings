@@ -14,3 +14,10 @@
 # Battery profiles are left alone.
 [powerdevilrc][AC][SuspendAndShutdown]
 AutoSuspendAction=0
+
+# Display (AC): dim after 15 minutes idle, turn the screen off after 30.
+[powerdevilrc][AC][Display]
+DimDisplayWhenIdle=true
+DimDisplayIdleTimeoutSec=900
+TurnOffDisplayWhenIdle=true
+TurnOffDisplayIdleTimeoutSec=1800
