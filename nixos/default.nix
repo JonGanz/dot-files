@@ -191,7 +191,13 @@ in
         # Hex (voice dictation) comes from its own flake input.
         ++ [ inputs.hex.packages.${pkgs.stdenv.hostPlatform.system}.default ];
 
-      fonts.packages = [ pkgs.nerd-fonts.jetbrains-mono ];
+      fonts.packages = [
+        pkgs.nerd-fonts.jetbrains-mono
+        # Picked from the google/fonts repo by family name.
+        (pkgs.google-fonts.override {
+          fonts = [ "Inter" "Roboto" "Montserrat" "Space Grotesk" ];
+        })
+      ];
 
       programs.steam.enable = cfg.profile == "personal";
 
