@@ -96,6 +96,16 @@ in
       services.displayManager.sddm.enable = true;
       services.desktopManager.gnome.enable = lib.mkForce false;
       services.displayManager.gdm.enable = lib.mkForce false;
+
+      # Trim Plasma's default apps. Plasma turns on the whole KDE PIM suite
+      # (Akonadi, KMail, import wizard, Akonadi console, Kontact, Merkuro,
+      # KTNEF); none of it is used, so switch it off at the root.
+      programs.kde-pim.enable = false;
+      environment.plasma6.excludePackages = with pkgs.kdePackages; [
+        kate # also removes KWrite
+        khelpcenter
+        discover # apps come from Nix on NixOS, not Discover/flatpak
+      ];
     })
 
     # --- NVIDIA (opt-in per host, e.g. RTX 3070) ----------------------------
