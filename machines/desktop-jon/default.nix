@@ -23,4 +23,12 @@
   # setup.models.owner = "<your-user>";                  # owner of /models (default root)
   # setup.models.mountPoint = "/models";                 # default; fsType defaults to ext4
   # setup.ollama.enable = true;                          # pinned Ollama docker container on 127.0.0.1:11434 (GPU if setup.nvidia)
+
+  # Steam library partition (ext4, kept from the previous install). nofail:
+  # boot carries on if the disk is missing instead of dropping to emergency mode.
+  fileSystems."/steam" = {
+    device = "/dev/disk/by-label/steam";
+    fsType = "ext4";
+    options = [ "nofail" ];
+  };
 }
