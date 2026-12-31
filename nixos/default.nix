@@ -211,6 +211,13 @@ in
 
       programs.steam.enable = cfg.profile == "personal";
 
+      # mDNS (UDP 5353) for Snapmaker Orca (personal desktops) to find the
+      # Snapmaker U1 printer on the LAN. Orca multicasts a query and the
+      # printer answers to 224.0.0.251:5353; the firewall doesn't count those
+      # answers as replies, so without this the U1 never shows up in Orca's
+      # Device tab (and the U1 has no manual "connect" button).
+      networking.firewall.allowedUDPPorts = lib.mkIf (cfg.profile == "personal") [ 5353 ];
+
       # Tailscale daemon + CLI; run `sudo tailscale up` once to log in.
       services.tailscale.enable = true;
     })
