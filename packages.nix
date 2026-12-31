@@ -91,6 +91,7 @@ rec {
     jellyfin-desktop # successor of jellyfin-media-player
     readest
     openscad
+    opencloud-desktop # sync client for an OpenCloud server
   ]);
   desktopWork = with pkgs; [ mysql-workbench drawio ];
 

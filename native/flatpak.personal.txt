@@ -5,4 +5,5 @@ org.localsend.localsend_app
 org.jellyfin.JellyfinDesktop
 com.bilingify.readest
 org.openscad.OpenSCAD
+eu.opencloud.desktop.opencloud
 # TODO: Snapmaker Orca is not in any repo. On NixOS it is built from source (pkgs/snapmaker-orca.nix); on Kubuntu/Arch (Nix GUI apps misbehave) it still needs a decision, e.g. the vendor flatpak from github.com/Snapmaker/OrcaSlicer/releases with GL/font/portal overrides.
