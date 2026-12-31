@@ -1,0 +1,16 @@
+# KDE Plasma settings applied by `setup kde` (scripts/kde.sh).
+#
+# Only the keys listed here are touched; everything else stays as KDE keeps
+# it. Format mirrors KDE's own rc files:
+#
+#   [<rc file>][<group>][<subgroup>...]
+#   Key=Value
+#
+# The first bracket is the file under ~/.config, the rest are (nested) groups.
+# Lines starting with # are comments. To find a key, change the setting in
+# System Settings and look at what changed in the file.
+
+# Power: never suspend on idle while on AC power (0 = do nothing).
+# Battery profiles are left alone.
+[powerdevilrc][AC][SuspendAndShutdown]
+AutoSuspendAction=0

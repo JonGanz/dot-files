@@ -24,7 +24,8 @@ Repo for reproducible Linux machine setup (Kubuntu, Arch, NixOS, WSL2 Ubuntu). P
 - `dotfiles/`: bash, git (with `includeIf` for `~/work/`), nvim, wezterm, tmux, taskwarrior, `bin/` scripts
 - `claude/`: skills, commands, output-styles, settings
 - `native/`: apt / pacman / flatpak lists
-- `scripts/`: bootstrap, link, status, adopt, cruft report
+- `kde/settings`: curated KDE Plasma keys (`[rcfile][group]...` + `Key=Value`), applied by `scripts/kde.sh` via kwriteconfig6; only listed keys are touched, whole rc files are never linked
+- `scripts/`: bootstrap, link, status, adopt, cruft report, kde
 - `links.map`: what gets linked where (modes `link` and `children`); read by `link`, `status`, `adopt`
 - `machines/`: one dir per NixOS host (the installer's configuration.nix + hardware-configuration.nix + `setup.*` settings; start from `_template/`) (profile and overlay path live in untracked `~/.config/setup/local.env`)
 

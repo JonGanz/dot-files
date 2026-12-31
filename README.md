@@ -12,8 +12,9 @@ nixos/           NixOS module shared by all hosts (flakes, docker, fonts, packag
 dotfiles/        plain files, symlinked into $HOME
 claude/          generic skills, commands, output-styles, settings -> ~/.claude
 native/          apt / pacman / flatpak package lists (GUI apps, system packages)
+kde/             curated KDE Plasma settings, applied by `setup kde`
 machines/        one directory per NixOS host; copy `_template/` to add one
-scripts/         bootstrap, link, status, adopt, cruft
+scripts/         bootstrap, link, status, adopt, cruft, kde
 ```
 
 Machine-local state (never committed) lives in `~/.config/setup/local.env`:
@@ -122,6 +123,7 @@ git clone <private-overlay-url> ~/.config/setup-private   # work only; needs you
 ./setup update                      # flake update + upgrade Nix and native packages, then link
 ./setup lint [FILE...]              # bash -n + shellcheck (if installed) over all scripts
 ./setup cruft [enable|report]       # kernel exec auditing and unused-package report (native Linux only)
+./setup kde [--dry-run]             # apply kde/settings (only listed keys); dry-run shows what differs
 ```
 
 - Edit anything under `dotfiles/` or `claude/` through its link; changes are live and show in `git diff`.
