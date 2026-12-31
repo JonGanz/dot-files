@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Summarizes Timewarrior time tracked per Taskwarrior project bucket.
 #
 # `timew summary` defaults to today only when given no range hint, but

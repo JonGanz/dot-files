@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 escape_for_cmd() {
     # shellcheck disable=SC2001 # sed is clearer here

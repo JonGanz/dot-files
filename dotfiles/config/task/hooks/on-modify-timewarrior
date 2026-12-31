@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Delegates to timew-active-sync whenever a modification could change which
 # tasks are active, or change the tags of a task that already is. That
 # script reconciles Timewarrior's one open interval against the full set of

@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Seeds @tw_active_task / @tw_active_task_2 from taskwarrior's currently-active
 # (+ACTIVE) tasks, sorted by start time descending so the most-recently-started
 # task is always primary -- matches the prior single-slot behavior, where

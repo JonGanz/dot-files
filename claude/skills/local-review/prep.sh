@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Deterministic prep pass for the local-review skill. Collects everything Steps 2-5
 # of SKILL.md need (merge-base, diff, standards docs, scoped lint/test) into one
 # file per repo, so the agent does one Bash call + one Read instead of a dozen

@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Claude Code statusLine command — ANSI 16-color (theme-aware)
 
 input="$(cat)"

@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Taskwarrior on-modify hook: on a start/stop edge, re-syncs @tw_active_task /
 # @tw_active_task_2 by delegating to the same logic tmux startup uses (see
 # tw-active-task-sync.sh) -- both must agree on what's currently active.
