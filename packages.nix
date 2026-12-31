@@ -91,7 +91,7 @@ rec {
     jellyfin-desktop # successor of jellyfin-media-player
     readest
     openscad
-    opencloud-desktop # sync client for an OpenCloud server
+    (callPackage ./pkgs/opencloud-desktop.nix { }) # OpenCloud sync client, 5.x (nixpkgs lags)
   ]);
   desktopWork = with pkgs; [ mysql-workbench drawio ];
 
