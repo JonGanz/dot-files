@@ -8,12 +8,20 @@
 # kwriteconfig6. Keys not listed are never touched, so KDE's volatile state
 # (window sizes, recent files, ...) stays out of the repo.
 #
+# Also sets the desktop wallpaper to a slideshow of $WALLPAPER_DIR (the
+# wallpapers repo cloned by bootstrap) on every screen. That lives in
+# plasma-org.kde.plasma.desktop-appletsrc under per-machine containment IDs,
+# so it is done through Plasma's scripting API instead of kde/settings.
+#
 # --dry-run prints the keys that would change (doubles as a drift check).
 # Does nothing (successfully) when Plasma's config tools are not installed.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 SETTINGS="$REPO_ROOT/kde/settings"
+
+# Seconds between wallpaper changes in the slideshow.
+SLIDESHOW_INTERVAL=60
 
 # Files that got at least one write, so their owning service can reload.
 declare -A CHANGED_FILES=()
@@ -91,6 +99,60 @@ reload_services() {
   fi
 }
 
+# slideshow_script APPLY: print a Plasma script that, for every desktop
+# (one per screen), compares the wallpaper with the wanted slideshow and, if
+# APPLY is "true", sets it. It prints one line per desktop that differs.
+slideshow_script() {
+  local apply="$1"
+  cat <<JS
+var apply = $apply;
+var wantPath = "file://$WALLPAPER_DIR/";
+var wantInterval = "$SLIDESHOW_INTERVAL";
+desktops().forEach(function (d) {
+  d.currentConfigGroup = ["Wallpaper", "org.kde.slideshow", "General"];
+  var path = String(d.readConfig("SlidePaths"));
+  var interval = String(d.readConfig("SlideInterval"));
+  if (d.wallpaperPlugin == "org.kde.slideshow" && path == wantPath && interval == wantInterval) {
+    return;
+  }
+  print("screen " + d.screen + ": " + d.wallpaperPlugin + " -> slideshow of " + wantPath + " every " + wantInterval + "s\n");
+  if (apply) {
+    d.wallpaperPlugin = "org.kde.slideshow";
+    d.currentConfigGroup = ["Wallpaper", "org.kde.slideshow", "General"];
+    d.writeConfig("SlidePaths", wantPath);
+    d.writeConfig("SlideInterval", wantInterval);
+  }
+});
+JS
+}
+
+# apply_wallpaper: point every screen's wallpaper at the slideshow. Skipped
+# (with a note) when the wallpapers repo or a running Plasma session is missing.
+apply_wallpaper() {
+  local apply=true out line
+  ((DRY_RUN)) && apply=false
+  if [[ ! -d $WALLPAPER_DIR ]]; then
+    info "wallpaper: $WALLPAPER_DIR missing (bootstrap clones it); skipping"
+    return 0
+  fi
+  # evaluateScript returns whatever the script print()s.
+  if ! out="$(qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
+    "$(slideshow_script "$apply")" 2>/dev/null)"; then
+    info "wallpaper: no running Plasma session; skipping"
+    return 0
+  fi
+  if [[ -z ${out//[[:space:]]/} ]]; then
+    info "wallpaper: slideshow already set"
+    return 0
+  fi
+  # One line per screen that differs, indented like the other changes.
+  while IFS= read -r line; do
+    [[ -n $line ]] && info "wallpaper $line"
+  done <<<"$out"
+  ((DRY_RUN)) && printf '[dry-run] wallpaper left unchanged\n'
+  return 0
+}
+
 main() {
   parse_args "$@"
   echo "KDE settings"
@@ -101,6 +163,7 @@ main() {
   apply_settings
   ((${#CHANGED_FILES[@]})) || info "all settings already applied"
   reload_services
+  apply_wallpaper
 }
 
 main "$@"

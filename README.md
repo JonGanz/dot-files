@@ -123,7 +123,7 @@ git clone <private-overlay-url> ~/.config/setup-private   # work only; needs you
 ./setup update                      # flake update + upgrade Nix and native packages, then link
 ./setup lint [FILE...]              # bash -n + shellcheck (if installed) over all scripts
 ./setup cruft [enable|report]       # kernel exec auditing and unused-package report (native Linux only)
-./setup kde [--dry-run]             # apply kde/settings (only listed keys); dry-run shows what differs
+./setup kde [--dry-run]             # apply kde/settings (only listed keys) + wallpaper slideshow; dry-run shows what differs
 ```
 
 - Edit anything under `dotfiles/` or `claude/` through its link; changes are live and show in `git diff`.

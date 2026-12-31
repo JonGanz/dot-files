@@ -26,6 +26,11 @@ DRY_RUN=0
 PROFILE=""
 OVERLAY="$HOME/.config/setup-private"
 
+# Where sync_wallpapers keeps the wallpapers repo (also the KDE slideshow
+# folder set by kde.sh).
+# shellcheck disable=SC2034 # read by the scripts that source this file
+WALLPAPER_DIR="$HOME/Pictures/wallpapers"
+
 # Absolute path of the private overlay repo, or "" if it isn't cloned here.
 # Filled in by load_local_env.
 OVERLAY_ROOT=""
@@ -187,7 +192,7 @@ is_wsl() {
   grep -qi microsoft /proc/version 2>/dev/null
 }
 
-# sync_wallpapers MODE: keep the wallpapers repo at ~/Pictures/wallpapers.
+# sync_wallpapers MODE: keep the wallpapers repo at $WALLPAPER_DIR.
 # MODE "clone" clones it if missing, then pulls; MODE "pull" only pulls an
 # existing clone. A separate repo, so it updates without touching this one.
 # Wallpapers are optional: any failure warns and returns 0, never aborts.
@@ -195,7 +200,7 @@ is_wsl() {
 # SSH when GitHub accepts our key, else anonymous HTTPS (works only if public).
 # Callers skip this on WSL / --cli-only (no desktop).
 sync_wallpapers() {
-  local dir="$HOME/Pictures/wallpapers"
+  local dir="$WALLPAPER_DIR"
   local ssh_url=git@github.com:JonGanz/wallpapers.git
   local https_url=https://github.com/JonGanz/wallpapers.git
   local url=$https_url
