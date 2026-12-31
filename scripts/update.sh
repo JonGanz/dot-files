@@ -49,6 +49,9 @@ main() {
     run flatpak update -y --noninteractive
   fi
 
+  # tmux plugins: pull the ~/projects checkouts bootstrap cloned.
+  sync_tmux_plugins pull
+
   # Wallpapers: pull only if bootstrap cloned them (i.e. a desktop machine).
   is_wsl || sync_wallpapers pull
 

@@ -31,6 +31,10 @@ OVERLAY="$HOME/.config/setup-private"
 # shellcheck disable=SC2034 # read by the scripts that source this file
 WALLPAPER_DIR="$HOME/Pictures/wallpapers"
 
+# tmux plugins (GitHub owner/repo) that dotfiles/config/tmux/tmux.conf loads
+# from ~/projects/<repo>. Kept as real checkouts so they can be developed in place.
+TMUX_PLUGINS=(JonGanz/tmux-asc-binder JonGanz/tmux-url-scanner)
+
 # Absolute path of the private overlay repo, or "" if it isn't cloned here.
 # Filled in by load_local_env.
 OVERLAY_ROOT=""
@@ -192,33 +196,45 @@ is_wsl() {
   grep -qi microsoft /proc/version 2>/dev/null
 }
 
-# sync_wallpapers MODE: keep the wallpapers repo at $WALLPAPER_DIR.
-# MODE "clone" clones it if missing, then pulls; MODE "pull" only pulls an
-# existing clone. A separate repo, so it updates without touching this one.
-# Wallpapers are optional: any failure warns and returns 0, never aborts.
+# sync_github_repo OWNER/REPO DIR MODE: keep a separate GitHub repo checked
+# out at DIR. MODE "clone" clones it if missing, then pulls; MODE "pull" only
+# pulls an existing clone. Separate repos update without touching this one.
+# Optional by design: any failure warns and returns 0, never aborts.
 # Git never prompts for credentials (GIT_TERMINAL_PROMPT=0, no helper): it uses
 # SSH when GitHub accepts our key, else anonymous HTTPS (works only if public).
-# Callers skip this on WSL / --cli-only (no desktop).
-sync_wallpapers() {
-  local dir="$WALLPAPER_DIR"
-  local ssh_url=git@github.com:JonGanz/wallpapers.git
-  local https_url=https://github.com/JonGanz/wallpapers.git
-  local url=$https_url
+sync_github_repo() {
+  local repo="$1" dir="$2" mode="$3"
+  local url="https://github.com/$repo.git"
   # git wrapper: fail fast instead of asking for a username/password.
   local -a g=(env GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=true SSH_ASKPASS= git -c credential.helper=)
   if [[ -d $dir/.git ]]; then
-    run "${g[@]}" -C "$dir" pull --ff-only || warn "wallpapers: pull failed (continuing)"
-  elif [[ $1 == clone ]]; then
+    run "${g[@]}" -C "$dir" pull --ff-only || warn "$repo: pull failed (continuing)"
+  elif [[ $mode == clone ]]; then
     # ssh -T exits 1 with a greeting when auth works (255 means it failed).
     if ((DRY_RUN)) || ssh -o BatchMode=yes -o ConnectTimeout=5 -T git@github.com >/dev/null 2>&1 \
       || [[ $? -eq 1 ]]; then
-      url=$ssh_url
+      url="git@github.com:$repo.git"
     fi
     run mkdir -p "$(dirname "$dir")"
     run "${g[@]}" clone "$url" "$dir" \
-      || warn "wallpapers: clone of $url failed; repo is private or no SSH key set up. Skipping."
+      || warn "$repo: clone of $url failed; repo is private or no SSH key set up. Skipping."
   fi
   return 0
+}
+
+# sync_wallpapers MODE: keep the wallpapers repo at $WALLPAPER_DIR (see
+# sync_github_repo for MODE). Callers skip this on WSL / --cli-only (no desktop).
+sync_wallpapers() {
+  sync_github_repo JonGanz/wallpapers "$WALLPAPER_DIR" "$1"
+}
+
+# sync_tmux_plugins MODE: keep each of $TMUX_PLUGINS at ~/projects/<repo>,
+# where tmux.conf loads them from (see sync_github_repo for MODE).
+sync_tmux_plugins() {
+  local repo
+  for repo in "${TMUX_PLUGINS[@]}"; do
+    sync_github_repo "$repo" "$HOME/projects/${repo#*/}" "$1"
+  done
 }
 
 # read_list FILE: print the entries of a package list, dropping comments/blanks.

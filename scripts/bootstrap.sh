@@ -425,6 +425,8 @@ main() {
   link_dotfiles
   setup_agent_status
   install_overlay_extras
+  # tmux plugins that tmux.conf loads from ~/projects (every machine).
+  sync_tmux_plugins clone
   # Wallpapers are for desktops only (CLI_ONLY is also set on WSL).
   ((CLI_ONLY)) || sync_wallpapers clone
   echo "done."
