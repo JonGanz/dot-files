@@ -17,7 +17,7 @@
   # Settings from nixos/default.nix. See that file for all options.
   setup.profile = "personal"; # "personal" or "work" (required; pick one)
   # setup.desktop = false;    # headless host: keep the installer's desktop, add no KDE/GUI apps
-  # setup.nvidia = true;      # proprietary NVIDIA driver (open modules, Turing+ e.g. RTX 3070) and 32-bit GL for Steam
+  setup.nvidia = true;        # proprietary NVIDIA driver (open modules, Turing+ e.g. RTX 3070) and 32-bit GL for Steam
   # setup.models.enable = true;                          # mount a partition for LLM models
   # setup.models.device = "/dev/disk/by-label/models";   # required with models.enable
   # setup.models.owner = "<your-user>";                  # owner of /models (default root)
