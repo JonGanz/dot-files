@@ -51,12 +51,20 @@ let
   # Snapmaker's GUI code targets wxWidgets 3.1 (their deps build SoftFever's
   # 3.1 fork); against nixpkgs' 3.3 it fails with ~30 API errors (wxTimerEvent,
   # wxList::Node, implicit wxString conversions). Same options nixpkgs uses.
-  wx31 = wxwidgets_3_1.override {
-    withPrivateFonts = true;
-    withWebKit = true;
-    withEGL = true;
-    withCurl = true; # wxWebRequest (used by the device/release-note panels)
-  };
+  wx31 =
+    (wxwidgets_3_1.override {
+      withPrivateFonts = true;
+      withWebKit = true;
+      withEGL = true;
+      withCurl = true; # wxWebRequest (used by the device/release-note panels)
+    }).overrideAttrs
+      (old: {
+        # wxDEBUG_LEVEL=0, as Snapmaker's deps build it (wxBUILD_DEBUG_LEVEL=0)
+        # and nixpkgs' orca-slicer does for 3.3: otherwise wxASSERTs in the
+        # app (e.g. StateColor.cpp's colour lookup) pop up "An assertion
+        # failed!" dialogs at startup.
+        configureFlags = old.configureFlags ++ [ "--disable-debug_flag" ];
+      });
   # Replace nixpkgs' wxWidgets 3.3 in an input list with wx31.
   swapWx = map (d: if d ? pname && d.pname == "wxwidgets" then wx31 else d);
 in
