@@ -218,6 +218,12 @@ in
       # Device tab (and the U1 has no manual "connect" button).
       networking.firewall.allowedUDPPorts = lib.mkIf (cfg.profile == "personal") [ 5353 ];
 
+      # nix-ld: a loader shim at /lib64/ld-linux-x86-64.so.2 so prebuilt Linux
+      # binaries run unmodified. Needed by Snapmaker Orca's bundled Snapmaker
+      # Connect helper (a compiled Dart program that patchelf would corrupt;
+      # see pkgs/snapmaker-orca.nix), which is how Orca talks to the U1.
+      programs.nix-ld.enable = cfg.profile == "personal";
+
       # Tailscale daemon + CLI; run `sudo tailscale up` once to log in.
       services.tailscale.enable = true;
     })

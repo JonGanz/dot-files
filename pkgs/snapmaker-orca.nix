@@ -21,6 +21,8 @@
   liberation_ttf,
   libnoise,
   wxwidgets_3_1,
+  stdenv,
+  fetchurl,
 }:
 let
   # Fonts Orca may see. The host's legacy Type1/bitmap fonts and the colour
@@ -67,6 +69,34 @@ let
       });
   # Replace nixpkgs' wxWidgets 3.3 in an input list with wx31.
   swapWx = map (d: if d ? pname && d.pname == "wxwidgets" then wx31 else d);
+
+  # Snapmaker Connect: the prebuilt helper (snapmaker_control) plus the Flutter
+  # web UI behind the Home/Device tabs. Orca talks to the U1 only through it;
+  # without it those tabs just show the "how to connect" video. Official builds
+  # download it at packaging time (scripts/packaging/stage_connect_bundle.py),
+  # which a source build skips. Version and sha256 come from the source's
+  # .github/connect-bundle.lock.json: update both together with `version`.
+  connect = stdenv.mkDerivation (finalAttrs: {
+    pname = "snapmaker-connect";
+    version = "1.10.5";
+    src = fetchurl {
+      url = "https://github.com/Snapmaker/snapmaker_control/releases/download/v${finalAttrs.version}/snapmaker_control-${finalAttrs.version}-linux-x64.tar.gz";
+      sha256 = "1e2c4c3edd38eb9afa295b0fded0550e1cb9880378a844a5f4e1a6e744504777";
+    };
+    sourceRoot = ".";
+    # A compiled Dart program: its app code is appended to the ELF, and
+    # patchelf/autoPatchelfHook corrupts that (it then only prints the Dart VM
+    # usage). So it is installed untouched; it needs only glibc plus the
+    # standard /lib64/ld-linux-x86-64.so.2, which programs.nix-ld provides
+    # (enabled with Orca in nixos/default.nix).
+    dontPatchELF = true;
+    dontStrip = true;
+    installPhase = ''
+      install -Dm755 snapmaker_control_linux_x64 $out/snapmaker_control_linux_x64
+      cp -r web $out/web
+    '';
+    meta.platforms = [ "x86_64-linux" ];
+  });
 in
 # Always build with the NVIDIA workaround args that nixpkgs already knows
 # about (Mesa zink: the 3D view is blank / crashes on NVIDIA's proprietary GL).
@@ -143,8 +173,18 @@ in
 
     # nixpkgs' postInstall removes include/lib and links uv paths that do not
     # exist in Snapmaker's tree; keep only the safe part.
+    # Then stage Snapmaker Connect into the resources dir the way their
+    # packaging script does: the CLI next to the resources, and its
+    # flutter_web replacing the copy in the source tree.
     postInstall = ''
       rm -f $out/LICENSE.txt
+      res=$out/share/Snapmaker_Orca
+      # A symlink, not a copy: this derivation's fixup (strip, patchelf,
+      # separateDebugInfo) would corrupt a copied Dart binary; it skips links.
+      ln -s ${connect}/snapmaker_control_linux_x64 $res/snapmaker_control_linux_x64
+      rm -rf $res/web/flutter_web
+      cp -r ${connect}/web/flutter_web $res/web/flutter_web
+      chmod -R u+w $res/web/flutter_web
     '';
 
     meta = old.meta // {
