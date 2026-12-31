@@ -81,6 +81,9 @@ rec {
     bitwarden-desktop
     mpv
     zapzap # WhatsApp (unofficial wrapper)
+    # Wayland clipboard CLI (wl-copy/wl-paste). Hex needs it on PATH: its
+    # autostart entry runs the unwrapped binary, skipping the PATH its wrapper adds.
+    wl-clipboard
     # Hex (voice dictation) is added in nixos/default.nix from its flake input.
   ];
   # steam is enabled in nixos/default.nix instead. Snapmaker Orca is built from
