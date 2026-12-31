@@ -14,6 +14,20 @@ usage() {
   exit "${1:-0}"
 }
 
+# fix_hex_autostart: point Hex's login autostart entry at the `hex` command.
+# Hex writes the entry itself with its own executable path, which under Nix is
+# the unwrapped /nix/store/...-hex-<ver>/bin/.hex-wrapped: it misses the PATH
+# the wrapper adds (wl-clipboard, wtype, ffmpeg) and breaks once an update and
+# garbage collection remove that store path. Keeps the arguments (e.g. "start").
+fix_hex_autostart() {
+  local entry="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/anomaly.hex.desktop"
+  # Only rewrite an Exec= line that names a Nix store path; anything else
+  # (already fixed, or a non-Nix install) is left alone.
+  [[ -f $entry ]] && grep -q '^Exec=/nix/store/[^ ]*/bin/[^ ]*hex' "$entry" || return 0
+  echo "Hex autostart: Exec -> hex (stable wrapper instead of a store path)"
+  run sed -i 's|^Exec=/nix/store/[^ ]*/bin/[^ ]*|Exec=hex|' "$entry"
+}
+
 main() {
   while (($#)); do
     case "$1" in
@@ -54,6 +68,8 @@ main() {
 
   # Wallpapers: pull only if bootstrap cloned them (i.e. a desktop machine).
   is_wsl || sync_wallpapers pull
+
+  fix_hex_autostart
 
   if ((DRY_RUN)); then
     "$REPO_ROOT/scripts/link.sh" --dry-run
